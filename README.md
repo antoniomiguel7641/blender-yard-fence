@@ -1,6 +1,20 @@
 # Yard Fence
 
-**Blender add-on 2.0.0** | [Download the Python file](https://raw.githubusercontent.com/antoniomiguel7641/blender-yard-fence/main/yard_fence.py) | [Guia em português](GUIA.md) | [GPL-3.0-or-later](LICENSE)
+**Blender add-on 3.0.0** | [Download the Python file](https://raw.githubusercontent.com/antoniomiguel7641/blender-yard-fence/main/yard_fence.py) | [Guia em português](GUIA.md) | [GPL-3.0-or-later](LICENSE)
+
+## Build a cottage lot
+
+![A fenced pine garden with a cottage, porch and paved path](lot.png)
+
+In Object Mode, press **N** in the 3D Viewport, then **Yard → Build Cottage Lot**. Press **F9** immediately to customize it.
+
+- Pick **Pine**, **Autumn** or **Fog**. Vary the seed for new trees and fence damage.
+- Front and side board counts control the lot size. Even frontage rounds up to keep the gate centered on the path. Choose zero to four trees per side.
+- Disable **Cottage exterior** to place your own building. The included house is a solid exterior for blocking out scenes. Its windows and door are decorative.
+- Move **Yard Lot** to reposition the whole build. Gate, four fences, house, trees and paving are separate child meshes. Select the Gate child to animate its local Z axis.
+- The new generator uses simple intersecting pieces without Boolean unions. It does not check physical clearance or create playable interiors.
+
+## Individual fences
 
 Build a fence at the 3D cursor. Pick a profile, change the spacing and swing the gate open. Each piece stays editable, and a seed lets you reproduce the same crooked boards in another scene.
 
@@ -39,10 +53,11 @@ Tested on Blender 5.3. The declared minimum is 4.2. From this directory, with Bl
 
     blender --background --factory-startup --python-exit-code 1 --python test_fence.py
 
-The suite exercises 30 combinations of count, height, gap, gate, profile and breakage. It checks mesh topology before modifiers, reproducibility, cursor placement, width and hinge transforms. A separate smoke test checks the bevel modifier.
+The suite exercises 30 combinations of count, height, gap, gate, profile and breakage. It checks mesh topology before modifiers, reproducibility, cursor placement, width and hinge transforms. Nine lot cases cover the three palettes, size limits, optional building, topology and gate alignment. A separate smoke test checks the bevel modifier.
 
 To report a problem, include the Blender version, preset, F9 values, seed and steps to reproduce. Please use a minimal scene without private project assets.
 
 ## License
 
 Yard Fence is released under the GNU General Public License, version 3 or later. See [LICENSE](LICENSE).
+

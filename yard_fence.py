@@ -9,7 +9,7 @@ from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
 bl_info = {
     "name": "Yard Fence",
     "author": "Yard Fence contributors",
-    "version": (2, 0, 0),
+    "version": (3, 0, 0),
     "blender": (4, 2, 0),
     "location": "Add > Mesh > Yard Fence | Sidebar > Yard",
     "category": "Add Mesh",
@@ -210,6 +210,166 @@ PRESETS = (
 )
 
 
+def yard_materials(theme):
+    wall, roof, lawn = {
+        'PINE': ((0.22, 0.40, 0.34), (0.07, 0.10, 0.14), (0.19, 0.32, 0.11)),
+        'RUST': ((0.52, 0.18, 0.09), (0.16, 0.09, 0.07), (0.38, 0.34, 0.13)),
+        'FOG': ((0.25, 0.29, 0.32), (0.055, 0.065, 0.08), (0.13, 0.19, 0.16)),
+    }[theme]
+    colors = [wall, roof, lawn, (0.89, 0.78, 0.58), (0.98, 0.47, 0.12),
+              (0.32, 0.105, 0.04), (0.41, 0.41, 0.35), (0.11, 0.048, 0.023),
+              (0.025, 0.135, 0.075), (0.055, 0.235, 0.125), (0.12, 0.32, 0.17)]
+    mats = []
+    for i, color in enumerate(colors):
+        name = f"Yard 3 {theme} {i}"
+        mat = bpy.data.materials.get(name)
+        if mat is None:
+            mat = bpy.data.materials.new(name)
+            if bpy.app.version < (5, 0, 0):
+                mat.use_nodes = True
+            mat.diffuse_color = (*color, 1)
+            inputs = mat.node_tree.nodes.get("Principled BSDF").inputs
+            inputs["Base Color"].default_value = (*color, 1)
+            inputs["Roughness"].default_value = 0.76
+            if i == 4:
+                inputs["Emission Color"].default_value = (*color, 1)
+                inputs["Emission Strength"].default_value = 1.6
+        mats.append(mat)
+    return mats
+
+
+def cottage(width, depth):
+    house = Section()
+    box = house.box
+    a = width/2
+    peak = 3.2 + a*0.55
+    house.prism([(-a, 0.2), (a, 0.2), (a, 3.2), (0, peak), (-a, 3.2)], depth/2, depth, 0)
+    box(-a-0.05, a+0.05, depth/2, depth+0.1, 0, 0.32, 6)
+    for side in (-1, 1):
+        x = side*(a+0.32)
+        z = peak - abs(x)*0.55
+        for offset, thick, slot in ((0, 0.16, 3), (0.16, 0.09, 1)):
+            lo, hi = z+offset, peak+offset
+            points = [(0, hi), (x, lo), (x, lo+thick), (0, hi+thick)]
+            house.prism(points if side > 0 else points[::-1], depth/2,
+                        depth+0.72+offset, slot)
+        x = side*(a-0.04)
+        box(x-0.085, x+0.085, depth/2, depth+0.15, 0.32, 3.19, 3)
+    box(a*0.47, a*0.47+0.5, depth*0.65, 0.56, 3.2, peak+0.58, 5)
+    box(a*0.47-0.06, a*0.47+0.56, depth*0.65, 0.68, peak+0.58, peak+0.72, 1)
+    # Raised porch, step, canopy and entrance.
+    box(-1.25, 1.25, -0.66, 1.32, 0, 0.3, 5)
+    box(-0.84, 0.84, -1.5, 0.36, 0, 0.15, 6)
+    box(-0.61, 0.61, -0.05, 0.11, 0.3, 2.52, 3)
+    box(-0.51, 0.51, -0.115, 0.05, 0.3, 2.42, 5)
+    box(-0.34, 0.34, -0.15, 0.03, 1.52, 2.25, 4)
+    box(0.35, 0.43, -0.185, 0.095, 1.12, 1.22, 3)
+    box(-1.43, 1.43, -0.76, 1.52, 2.65, 2.81, 1)
+    for x in (-1.1, 1.1):
+        box(x-0.07, x+0.07, -1.18, 0.14, 0.3, 2.65, 3)
+    for x, bottom, size in [(-a*0.67, 1, 1.18), (a*0.67, 1, 1.18), (0, 3.35, 0.65)]:
+        r = size/2
+        box(x-r-0.08, x+r+0.08, -0.055, 0.11, bottom-0.08, bottom+size+0.08, 3)
+        box(x-r, x+r, -0.12, 0.03, bottom, bottom+size, 4)
+        box(x-0.027, x+0.027, -0.15, 0.04, bottom, bottom+size, 3)
+        box(x-r, x+r, -0.15, 0.04, bottom+r-0.027, bottom+r+0.027, 3)
+    for x in (-a, a):
+        for y in (depth*0.28, depth*0.72):
+            box(x-0.06, x+0.06, y, 1.4, 0.94, 2.3, 3)
+            box(x-0.08, x+0.08, y, 1.22, 1.04, 2.2, 4)
+            box(x-0.1, x+0.1, y, 0.06, 1.04, 2.2, 3)
+    return house
+
+
+def fir(section, x, y, height, rng):
+    section.box(x-0.1, x+0.1, y, 0.2, 0, height*0.7, 7)
+    for layer in range(3):
+        base = len(section.verts)
+        z = height*(0.19+0.18*layer)
+        radius = height*(0.235-0.04*layer)
+        phase = rng.random()
+        for i in range(9):
+            angle = phase + i*math.tau/9
+            section.verts.append((x+radius*math.cos(angle), y+radius*math.sin(angle), z))
+        section.verts.append((x, y, z+height*0.45))
+        section.faces.append(list(reversed(range(base, base+9))))
+        section.faces.extend([[base+i, base+(i+1)%9, base+9] for i in range(9)])
+        section.slots.extend([8+layer]*10)
+
+
+class MESH_OT_yard_lot(bpy.types.Operator):
+    bl_idname = "mesh.yard_lot"
+    bl_label = "Build Cottage Lot"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    frontage: IntProperty(name="Front boards (odd)", default=85, min=73, max=151, step=2)
+    length: IntProperty(name="Side boards", default=94, min=80, max=180)
+    theme: EnumProperty(name="Palette", items=[
+        ('PINE', "Pine", ""), ('RUST', "Autumn", ""), ('FOG', "Fog", "")])
+    seed: IntProperty(name="Seed", default=42, min=0)
+    opening: FloatProperty(name="Gate angle", subtype='ANGLE', min=0, max=math.pi/2, default=1)
+    trees: IntProperty(name="Trees per side", min=0, max=4, default=3)
+    house: BoolProperty(name="Cottage exterior", default=True)
+    damage: FloatProperty(name="Broken chance", min=0, max=1, default=0.04)
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == 'OBJECT'
+
+    def execute(self, context):
+        n = self.frontage | 1
+        self.frontage = n
+        w, d = n*0.164-0.024, self.length*0.164-0.024
+        rng = random.Random(self.seed)
+        mats = yard_materials(self.theme)
+        timber = palette({'PINE': 'PAINT', 'RUST': 'CEDAR', 'FOG': 'ASH'}[self.theme])
+        ground = Section()
+        ground.box(-w/2-0.2, w/2+0.2, 0, d+0.4, -0.28, 0, 2)
+        root = create_mesh(context, "Yard Lot", ground, mats, False)
+        root.location = context.scene.cursor.location
+
+        def add(name, part, x, y, angle=0, materials=mats):
+            obj = create_mesh(context, name, part, materials, False)
+            obj.parent = root
+            obj.location = (x, y, 0)
+            obj.rotation_euler.z = angle
+            return obj
+
+        for idx, (name, count, x, y, angle) in enumerate([
+            ("Front", n, 0, -d/2, 0), ("Rear", n, 0, d/2, math.pi),
+            ("East", self.length, w/2, 0, math.pi/2),
+            ("West", self.length, -w/2, 0, -math.pi/2)]):
+            fence, gate, hinge = build(count, 1.18, 0.024, 0.48, self.seed+idx,
+                                       'POINT', idx == 0, self.damage)
+            add(name, fence, x, y, angle, timber)
+            if idx == 0:
+                add("Gate", gate, hinge, y, -self.opening, timber)
+
+        front = -0.035*d
+        if self.house:
+            add("Cottage", cottage(min(9, w*0.52), d*0.39), 0, front)
+        path = Section()
+        distance = d/2 + front - (1.68 if self.house else 0)
+        steps = math.ceil(distance/0.62)
+        for i in range(steps):
+            path.box(-0.51, 0.51, -d/2+(i+0.5)*distance/steps,
+                     distance/steps-0.035, 0, 0.035, 6)
+        add("Walkway", path, 0, 0)
+        if self.trees:
+            for side in (-1, 1):
+                for i in range(self.trees):
+                    tree = Section()
+                    fir(tree, 0, 0, rng.uniform(2.6, 4.45), rng)
+                    y = ((i+0.5)/self.trees-0.5)*(d-1.0)
+                    add("Fir", tree, side*(w/2-rng.uniform(1.28, 1.52)), y)
+        for obj in context.selected_objects:
+            obj.select_set(False)
+        root.select_set(True)
+        context.view_layer.objects.active = root
+        return {'FINISHED'}
+
+
+
 class VIEW3D_PT_yard(bpy.types.Panel):
     bl_label = "Yard Fence"
     bl_category = "Yard"
@@ -218,7 +378,9 @@ class VIEW3D_PT_yard(bpy.types.Panel):
 
     def draw(self, context):
         layout = self.layout
-        layout.label(text="Add at 3D cursor")
+        layout.operator("mesh.yard_lot", icon="HOME")
+        layout.separator()
+        layout.label(text='Add fence at 3D cursor')
         for name, style, finish, height, wear, damage, gate in PRESETS:
             op = layout.operator("mesh.yard_fence", text=name)
             op.style, op.finish, op.height = style, finish, height
@@ -234,6 +396,7 @@ def menu(self, context):
 
 def register():
     bpy.utils.register_class(MESH_OT_yard_fence)
+    bpy.utils.register_class(MESH_OT_yard_lot)
     bpy.utils.register_class(VIEW3D_PT_yard)
     bpy.types.VIEW3D_MT_mesh_add.append(menu)
 
@@ -241,11 +404,13 @@ def register():
 def unregister():
     bpy.types.VIEW3D_MT_mesh_add.remove(menu)
     bpy.utils.unregister_class(VIEW3D_PT_yard)
+    bpy.utils.unregister_class(MESH_OT_yard_lot)
     bpy.utils.unregister_class(MESH_OT_yard_fence)
 
 
 if __name__ == "__main__":
     register()
+
 
 
 

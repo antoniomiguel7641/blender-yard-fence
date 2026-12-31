@@ -51,9 +51,28 @@ def test():
                     assert door.rotation_euler.z == -1
     assert bpy.ops.mesh.yard_fence(bevel=True) == {'FINISHED'}
     assert bpy.context.object.modifiers[0].type == 'BEVEL'
+    for theme in ('PINE','RUST','FOG'):
+        for n, length, count, house in [(73,80,4,True),(84,94,0,False),(151,180,2,True)]:
+            assert bpy.ops.mesh.yard_lot(frontage=n,length=length,theme=theme,
+                                         trees=count,house=house) == {'FINISHED'}
+            lot = bpy.context.object
+            assert len(lot.children) == 6 + int(house) + 2*count
+            assert tuple(lot.location) == (3,2,1)
+            for part in [lot, *lot.children]:
+                assert not part.data.validate()
+                bm = bmesh.new()
+                bm.from_mesh(part.data)
+                assert all(e.is_manifold and e.is_contiguous for e in bm.edges)
+                assert all(f.calc_area() > 0 for f in bm.faces)
+                bm.free()
+            gate = next(p for p in lot.children if p.name.startswith('Gate'))
+            assert abs(gate.location.x + (7*0.164-0.024)/2) < 0.0001
+    print("Passed 9 lot cases")
+
     yf.unregister()
     print("Passed 30 geometry cases and bevel smoke test")
 
 
 if __name__ == "__main__":
     test()
+
