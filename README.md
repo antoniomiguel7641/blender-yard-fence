@@ -1,29 +1,48 @@
 # Yard Fence
 
-Build a timber fence for a backyard, alley or abandoned lot in Blender. Adjust the silhouette without placing every board by hand. The default section spans 3.912 Blender units and uses 174 quads.
+**Blender add-on 2.0.0** | [Download the Python file](https://raw.githubusercontent.com/antoniomiguel7641/blender-yard-fence/main/yard_fence.py) | [Guia em português](GUIA.md) | [GPL-3.0-or-later](LICENSE)
 
-## Install and use
+Build a fence at the 3D cursor. Pick a profile, change the spacing and swing the gate open. Each piece stays editable, and a seed lets you reproduce the same crooked boards in another scene.
 
-1. Download the raw yard_fence.py file or extract it from the repository ZIP.
-2. In Blender, open Edit > Preferences > Add-ons. Use the dropdown menu to choose Install from Disk, select yard_fence.py and enable Yard Fence.
-3. In Object Mode, place the 3D cursor where the center of the fence base should go.
-4. Choose Shift+A > Mesh > Yard Fence. Press F9 immediately to adjust the settings.
+![Cycles render showing ivory pickets, a partly open cedar gate and a damaged gray fence](preview.png)
 
-## Try two looks
+*Rendered in Blender 5.3 with 28 boards per section. The sidebar presets start with 24.*
 
-| Look | Boards | Height | Gap | Irregularity | Seed |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| New garden fence | 18 | 1.2 | 0.04 | 0 | 1 |
-| Neglected backyard | 32 | 2.1 | 0.025 | 1 | 73 |
+## First fence in a minute
 
-Each board is 0.14 units wide. Width equals boards times 0.14 plus the gaps between them. The end boards stay vertical so changing the seed preserves the footprint. Height is the maximum board height. Irregularity shortens and tilts boards. Use the same settings and seed to repeat a layout.
+1. Save **yard_fence.py** from the link above. If it opens as text, use Save As and keep the .py extension. If you downloaded the repository ZIP, extract it first.
+2. In Blender, open **Edit > Preferences > Add-ons**. Open the dropdown, choose **Install from Disk**, select the Python file and enable Yard Fence.
+3. In Object Mode, hover over the 3D Viewport, press **N** and open **Yard**. Choose a preset. You can also use **Shift+A > Mesh > Yard Fence**.
+4. Press **F9** immediately to change settings. Switch to Material Preview or Rendered mode to see the wood grain.
 
-The result is one editable mesh with separate pieces for boards, rails and posts. Hover over a board in Edit Mode and press L to select it. Materials, UVs and collision are left to the artist. Settings are available through Adjust Last Operation until the next edit.
+| Preset | Profile | Height | Detail |
+| --- | --- | ---: | --- |
+| Garden pickets | Pointed | 1.15 | Ivory, almost straight |
+| Cedar gate | Clipped corners | 1.80 | Opens 35 degrees, with rails, brace, straps and handle |
+| Abandoned yard | Flat | 2.00 | Weathered boards with a 32% chance of a split top |
 
-## Tests
+## Fit the scene
 
-Tested with Blender 5.3. From the repository directory, run
+- **Boards** ranges from 2 to 500. Each board occupies 0.14 Blender units before gate clearance. Total span is 0.14 times the count plus the gap times one less than the count. At default settings the fence spans 3.912 units along local X.
+- **Irregularity** lowers and tilts boards. **Broken chance** affects fixed boards only. The end boards stay upright. Change **Seed** to try a new arrangement.
+- **Hinged gate** needs at least eight boards. It uses up to seven central boards. **Opening** ranges from 0 to 90 degrees. After creation select the Gate child in the Outliner and animate its local Z rotation from 0 to -90 degrees. Moving the parent moves both parts.
+- **Soft edges** adds a removable two-segment bevel. Turn it off to reduce polygon count. In Edit Mode, hover over a board and press **L** to select the linked piece.
+- **Finish** selects shared materials. Make a material single-user before editing it if other sections should keep their appearance.
+
+## Game engine workflow
+
+The fence and gate are separate meshes. Select both when exporting. Bake the procedural grain to textures after UV unwrapping, or assign engine materials to the slots. The generator does not create UVs, game collision, animation keys or physics constraints. The F9 settings are available only until the next operation.
+
+## Development
+
+Tested on Blender 5.3. The declared minimum is 4.2. From this directory, with Blender on your PATH, run
 
     blender --background --factory-startup --python-exit-code 1 --python test_fence.py
 
-The tests check repeatability, seed variation, cursor placement, mesh validity and span at 2, 24 and 500 boards.
+The suite exercises 30 combinations of count, height, gap, gate, profile and breakage. It checks mesh topology before modifiers, reproducibility, cursor placement, width and hinge transforms. A separate smoke test checks the bevel modifier.
+
+To report a problem, include the Blender version, preset, F9 values, seed and steps to reproduce. Please use a minimal scene without private project assets.
+
+## License
+
+Yard Fence is released under the GNU General Public License, version 3 or later. See [LICENSE](LICENSE).
